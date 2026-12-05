@@ -41,6 +41,7 @@ O catálogo consulta até 48 imóveis, ordenados pelos mais recentes. A página 
 | `/login`, `/recuperar-senha`, `/redefinir-senha` | Acesso e recuperação de conta. |
 | `/dashboard` | Indicadores de imóveis, clientes e follow-ups. |
 | `/agenda` | Acompanhamentos de clientes: hoje, próximos, atrasados, pendentes e concluídos. |
+| `/agenda/relatorio` | Relatório de agendamentos por período e situação, com exportação CSV/PDF; corretor consulta somente a própria agenda. |
 | `/imoveis`, `/imoveis/novo`, `/imoveis/[id]/editar` | Cadastro, consulta, edição, fotos e documentos de imóveis. |
 | `/clientes`, `/clientes/novo`, `/clientes/[id]`, `/clientes/[id]/editar` | Carteira, dados, interesses e histórico de clientes. |
 | `/importar` | Importação de clientes e imóveis por CSV; somente admin. |
@@ -51,7 +52,7 @@ O catálogo consulta até 48 imóveis, ordenados pelos mais recentes. A página 
 
 ## Acesso e segurança
 
-Existem dois perfis: `admin` e `corretor`. A autorização é aplicada no banco por políticas RLS; esconder links na interface não substitui essas políticas.
+O esquema inicial possui os perfis `admin` e `corretor`. A migração financeira `008_finance_schema.sql` acrescenta `financeiro`, restrito ao módulo financeiro e às configurações financeiras; administração de usuários e auditoria continuam exclusivas do admin. A autorização é aplicada no banco por políticas RLS; esconder links na interface não substitui essas políticas.
 
 - Usuários ativos autenticados podem consultar imóveis. Um corretor só pode criar, editar ou excluir imóveis que cadastrou; o admin pode administrar todos.
 - Clientes são limitados à carteira atribuída ao corretor e ao admin. A edição por corretor também respeita quem criou o cadastro; o admin pode administrar todos.
@@ -78,7 +79,7 @@ O esquema principal está em `outputs/001_initial_schema.sql`.
 | Tabela / objeto | Conteúdo |
 | --- | --- |
 | `profiles` | Perfil, nome, função e estado de acesso ligado à conta Auth. |
-| `clients` | Cadastro e atribuição de clientes. |
+| `clients` | Cadastro e atribuição de clientes, incluindo CEP. |
 | `client_roles` | Papéis do cliente: comprador, locatário, proprietário ou investidor. |
 | `client_interests`, `client_interest_neighborhoods` | Preferências de imóveis, valores, quartos e bairros. |
 | `properties` | Cadastro e situação dos imóveis, responsável e proprietário opcional. |
@@ -88,6 +89,13 @@ O esquema principal está em `outputs/001_initial_schema.sql`.
 | `client_interactions` | Histórico de contatos, visitas e negociações. |
 | `follow_ups` | Lembretes e acompanhamentos vinculados a clientes. |
 | `audit_logs` | Registro de alterações administrativas e de dados. |
+| `finance_sales`, `finance_sale_installments` | Negócios de venda, sinal e agenda de parcelas. |
+| `finance_leases`, `finance_rent_charges`, `finance_remittances` | Contratos de aluguel, cobranças mensais e repasses. |
+| `finance_entries`, `finance_payments` | Agenda unificada de caixa e baixas integrais realizadas. |
+| `finance_daily_cashflow`, `finance_monthly_cashflow`, `finance_entries_with_status` | Visões diárias/mensais do realizado e estado de vencimento calculado. |
+| `finance_commission_rules`, `finance_commissions` | Regras configuráveis e comissões individuais dos corretores. |
+| `finance_expenses`, `finance_expense_rules`, `finance_categories`, `finance_cost_centers` | Despesas operacionais, recorrência e classificações. |
+| `finance_settings`, `finance_remittance_deductions` | Parâmetros globais do módulo e descontos detalhados nos repasses. |
 | `public_available_properties` | View pública limitada aos campos próprios de anúncio e imóveis disponíveis. |
 
 O banco também usa funções e gatilhos para gerar códigos internos, registrar alterações e aplicar operações controladas de administração. Consulte o SQL correspondente antes de alterar o modelo.
@@ -106,8 +114,16 @@ As migrações posteriores são incrementais:
 | `005_lgpd_anonymize_client.sql` | Operação controlada de anonimização. |
 | `006_admin_user_lifecycle.sql` | Desativação e ciclo de vida de contas, além das políticas atualizadas. |
 | `007_delete_client_data.sql` | Exclusão definitiva controlada de cliente e dados relacionados. |
+| `008_finance_schema.sql` | Esquema inicial e RLS do módulo financeiro; confira `outputs/README-financeiro.md`. |
+| `009_finance_sales.sql` | Operações atômicas de vendas, parcelas, comissões e pagamentos integrais; aplicar depois de 008. |
+| `010_finance_rentals.sql` | Contratos de aluguel, cobranças mensais, comissões de locação e repasses; aplicar depois de 009. |
+| `011_finance_cashflow_expenses.sql` | Despesas, recorrências e consultas consolidadas do fluxo de caixa; aplicar depois de 010. |
+| `012_finance_profile_read_scope.sql` | Restringe a leitura de perfis ao próprio usuário e ao admin; aplicar depois de 011. |
+| `013_finance_rent_paid_total.sql` | Expõe o total efetivamente recebido em cobranças de aluguel para o resumo financeiro; aplicar após 010. |
+| `014_finance_unique_active_commission_rules.sql` | Garante uma única regra ativa por corretor e tipo de negócio. |
+| `015_client_postal_code.sql` | Adiciona CEP ao cadastro de clientes. |
 
-**Não execute novamente `001_initial_schema.sql` em um banco em uso.** Em bancos existentes, confira quais migrações já foram aplicadas e execute apenas as pendentes, uma por vez, no SQL Editor. Faça backup e revise cada SQL antes de mudanças de produção.
+As migrações `001` a `015` listadas acima já foram aplicadas no Supabase deste projeto. **Não as execute novamente** nesse banco. Em outra instalação, confira quais migrações estão pendentes e execute-as uma por vez no SQL Editor. Faça backup e revise cada SQL antes de mudanças de produção.
 
 ## Variáveis de ambiente
 

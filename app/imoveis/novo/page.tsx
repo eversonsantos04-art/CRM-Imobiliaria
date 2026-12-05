@@ -24,8 +24,9 @@ export default function NewPropertyPage() {
     async function loadFormOptions() {
       try {
         const supabase = createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        const { data: { session }, error: authError } = await supabase.auth.getSession();
         if (authError) throw authError;
+        const user = session?.user ?? null;
         if (!user) { router.replace("/login"); return; }
 
         const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single();

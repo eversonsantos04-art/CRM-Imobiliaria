@@ -82,6 +82,9 @@ body:has(.crm-sidebar) .text-emerald-800 { color: #6d4d16; }
 .crm-dashboard-panel--warning { border-color: #493026; background: #171412; }
 .crm-primary-action { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid #b98732; border-radius: 8px; background: linear-gradient(110deg, #a9711e, #eabd60 55%, #c18d32); padding: 0 18px; color: #17130b; font-size: 12px; font-weight: 750; box-shadow: 0 5px 16px rgba(187,139,47,.15); transition: transform .16s ease, filter .16s ease; }
 .crm-primary-action:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.crm-secondary-action { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; border: 1px solid #403c2e; border-radius: 8px; background: #141516; padding: 0 15px; color: #eabd60; font-size: 12px; font-weight: 650; transition: border-color .16s ease, background .16s ease; }
+.crm-secondary-action:hover { border-color: #a9711e; background: #1a1915; }
+.crm-secondary-action:focus-visible { outline: 2px solid #f1cd75; outline-offset: 3px; }
 .crm-primary-action:focus-visible, .crm-sidebar__link:focus-visible, .crm-sidebar__signout:focus-visible { outline: 2px solid #f1cd75; outline-offset: 3px; }
 body:has(.crm-sidebar) [class~="bg-[var(--green)]"] { background-color: #bd9138; }
 body:has(.crm-sidebar) [class~="bg-[var(--ink)]"] { color: #f7f3e7; }

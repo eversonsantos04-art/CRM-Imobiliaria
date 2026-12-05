@@ -191,7 +191,7 @@ create table public.property_photos (
   property_id uuid not null references public.properties(id) on delete cascade,
   storage_path text not null unique,
   caption text,
-  position smallint not null default 0 check (position between 0 and 7),
+  position smallint not null default 0 check (position between 0 and 9),
   is_cover boolean not null default false,
   created_at timestamptz not null default now(),
   unique (property_id, position)

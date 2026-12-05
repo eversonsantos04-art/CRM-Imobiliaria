@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { ClientAddressFields } from "@/components/client-address-fields";
 import { FieldError, FormattedInput } from "@/components/form-inputs";
 import { createClient } from "@/lib/supabase/client";
-import { normalizeBrazilianDocument, normalizeBrazilianPhone, parseBrazilianDecimal, validateBrazilianDocument, validateBrazilianPhone, type FormFieldErrors } from "@/lib/form-validation";
+import { digitsOnly, normalizeBrazilianDocument, normalizeBrazilianPhone, parseBrazilianDecimal, validateBrazilianDocument, validateBrazilianPhone, validateBrazilianPostalCode, type FormFieldErrors } from "@/lib/form-validation";
 
 type Agent = { id: string; full_name: string | null };
 const field = "mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--green)]";
@@ -29,8 +30,9 @@ export default function NewClientPage() {
     async function loadForm() {
       try {
         const supabase = createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        const { data: { session }, error: authError } = await supabase.auth.getSession();
         if (authError) throw authError;
+        const user = session?.user ?? null;
         if (!user) { router.replace("/login"); return; }
         const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id",user.id).single();
         if (profileError) throw profileError;
@@ -56,6 +58,7 @@ export default function NewClientPage() {
     const documentNumber = normalizeBrazilianDocument(documentRaw) || null;
     const phoneRaw = String(form.get("phone") ?? "").trim();
     const whatsappRaw = String(form.get("whatsapp") ?? "").trim();
+    const postalCodeRaw = String(form.get("postal_code") ?? "").trim();
     const incomeText = String(form.get("income") ?? "").trim();
     const income = parseBrazilianDecimal(incomeText);
     const selectedRoles = form.getAll("roles").map(String).filter(value => roles.some(([role]) => role === value));
@@ -64,10 +67,12 @@ export default function NewClientPage() {
     const documentError = validateBrazilianDocument(documentRaw);
     const phoneError = validateBrazilianPhone(phoneRaw);
     const whatsappError = validateBrazilianPhone(whatsappRaw);
+    const postalCodeError = validateBrazilianPostalCode(postalCodeRaw);
     if (!name) errors.name = "Informe o nome do cliente.";
     if (documentError) errors.document_number = documentError;
     if (phoneError) errors.phone = phoneError;
     if (whatsappError) errors.whatsapp = whatsappError;
+    if (postalCodeError) errors.postal_code = postalCodeError;
     if (Number.isNaN(income)) errors.income = "Informe uma renda válida, com até duas casas decimais.";
     else if (typeof income === "number" && income < 0) errors.income = "A renda deve ser igual ou maior que zero.";
 
@@ -103,6 +108,7 @@ export default function NewClientPage() {
       whatsapp: whatsappRaw ? normalizeBrazilianPhone(whatsappRaw) : null,
       email: String(form.get("email") ?? "").trim() || null,
       address: String(form.get("address") ?? "").trim() || null,
+      postal_code: digitsOnly(postalCodeRaw) || null,
       income, contact_source: String(form.get("contact_source") ?? "").trim() || null,
       notes: String(form.get("notes") ?? "").trim() || null,
       assigned_agent: assignedAgent, created_by: userId,
@@ -139,7 +145,7 @@ export default function NewClientPage() {
         }
       }
     }
-    window.location.assign("/clientes?salvo=1");
+    router.push("/clientes?salvo=1");
   }
 
   return <main className="min-h-screen"><AppHeader/><div className="mx-auto max-w-4xl px-5 py-7 sm:py-10">
@@ -155,7 +161,7 @@ export default function NewClientPage() {
           <label className={label}>WhatsApp<FormattedInput name="whatsapp" format="phone" type="tel" inputMode="tel" autoComplete="tel" className={field} placeholder="(11) 99999-9999" aria-invalid={Boolean(fieldErrors.whatsapp)} aria-describedby={fieldErrors.whatsapp ? "whatsapp-error" : undefined}/><FieldError id="whatsapp-error" message={fieldErrors.whatsapp}/></label>
           <label className={label}>E-mail<input name="email" type="email" className={field} autoComplete="email"/></label>
           <label className={label}>Renda mensal (opcional)<FormattedInput name="income" format="decimal" inputMode="decimal" className={field} placeholder="Ex.: 5.500,00" aria-invalid={Boolean(fieldErrors.income)} aria-describedby={fieldErrors.income ? "income-error" : undefined}/><FieldError id="income-error" message={fieldErrors.income}/></label>
-          <label className={label + " sm:col-span-2"}>Endereço<input name="address" className={field} autoComplete="street-address"/></label>
+          <ClientAddressFields postalCodeError={fieldErrors.postal_code} />
           <label className={label}>Origem do contato<input name="contact_source" className={field} placeholder="Ex.: indicação, site, anúncio"/></label>
           {isAdmin&&<label className={label}>Corretor responsável<select name="assigned_agent" className={field} defaultValue={userId}>{agents.map(item=><option key={item.id} value={item.id}>{item.full_name||"Corretor"}</option>)}</select></label>}
         </div>

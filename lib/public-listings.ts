@@ -69,6 +69,14 @@ const propertyCardFields =
 
 type PublicPropertyBase = Omit<PublicProperty, "photos">;
 
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const timeoutSignal = AbortSignal.timeout(2500);
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, timeoutSignal])
+    : timeoutSignal;
+  return fetch(input, { ...init, signal });
+};
+
 function createPublicClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -76,6 +84,7 @@ function createPublicClient(): SupabaseClient | null {
 
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch: fetchWithTimeout },
   });
 }
 
@@ -86,6 +95,7 @@ function createPhotoClient(): SupabaseClient | null {
 
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch: fetchWithTimeout },
   });
 }
 
@@ -146,14 +156,34 @@ export async function getPublicListings(): Promise<{
   const supabase = createPublicClient();
   if (!supabase) return { properties: [], connected: false };
 
-  const { data, error } = await supabase
+  const loadListings = () => supabase
     .from("public_available_properties")
     .select(propertyCardFields)
     .order("created_at", { ascending: false })
     .limit(48);
 
+  let result: Awaited<ReturnType<typeof loadListings>> | null = null;
+  let thrownError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      result = await loadListings();
+      const status = result.error && "status" in result.error ? Number(result.error.status) : 0;
+      if (!result.error || (status >= 400 && status < 500)) break;
+    } catch (error) {
+      thrownError = error;
+    }
+    if (attempt < 1) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  if (!result) {
+    console.error("Falha ao conectar à vitrine pública após novas tentativas:", thrownError);
+    return { properties: [], connected: false };
+  }
+
+  const { data, error } = result;
+
   if (error || !data) {
-    if (error) console.error("Falha ao carregar a vitrine pública:", error.message);
+    if (error) console.error("Falha ao conectar à vitrine pública após novas tentativas:", error.message);
     return { properties: [], connected: false };
   }
 
@@ -162,7 +192,12 @@ export async function getPublicListings(): Promise<{
     photos: [],
   }));
 
-  return { properties: await addPhotos(properties, true), connected: true };
+  try {
+    return { properties: await addPhotos(properties, true), connected: true };
+  } catch (photoError) {
+    console.error("Falha ao carregar fotos da vitrine pública:", photoError);
+    return { properties, connected: true };
+  }
 }
 
 export async function getPublicListingPaths(): Promise<{ id: string; updated_at: string }[]> {

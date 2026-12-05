@@ -185,7 +185,7 @@ function AgendaContent() {
     <div className="mx-auto max-w-6xl px-5 py-7 sm:px-7 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[var(--green)]">CRM / Rotina</p><h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Agenda</h1><p className="mt-2 text-sm text-[var(--muted)]">Organize retornos e acompanhe o próximo passo de cada cliente.</p></div>
-        <span className="rounded-full border border-[var(--line)] bg-white px-4 py-2 text-sm text-[var(--muted)]">{counts.pending} pendentes</span>
+        <div className="flex flex-wrap items-center gap-2"><Link href="/agenda/relatorio" className="crm-secondary-action">Relatório de agendamentos</Link><span className="rounded-full border border-[var(--line)] bg-white px-4 py-2 text-sm text-[var(--muted)]">{counts.pending} pendentes</span></div>
       </div>
 
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-300/30 bg-red-200/10 p-3 text-sm text-red-100">{error}</p>}

@@ -15,7 +15,6 @@ type ClientRow = {
 };
 type Agent = { id: string; full_name: string | null };
 const roleLabels: Record<string,string> = { comprador:"Comprador", locatario:"Locatário", proprietario:"Proprietário", investidor:"Investidor" };
-const first = (value:string|string[]|undefined) => Array.isArray(value) ? value[0] : value ?? "";
 function safeSearch(value:string) { return value.replace(/[,*()%_\\]/g," ").replace(/\s+/g," ").trim().slice(0,80); }
 
 function ClientsContent() {
@@ -87,7 +86,7 @@ function ClientsContent() {
     try{
       const supabase=createClient();
       const join=role?"client_roles!inner(role)":"client_roles(role)";
-      let exported:Record<string,unknown>[]=[];
+      const exported:Record<string,unknown>[]=[];
       for(let start=0;;start+=1000){
         let request=supabase.from("clients").select(`name,document_number,phone,whatsapp,email,address,income,contact_source,assigned_agent,notes,consent_at,consent_method,created_at,${join}`).order("name",{ascending:true});
         if(q)request=request.or(["name","document_number","phone","email"].map(column=>`${column}.ilike.%${q}%`).join(","));
@@ -117,7 +116,7 @@ function ClientsContent() {
     try{
       const supabase=createClient();
       const join=role?"client_roles!inner(role)":"client_roles(role)";
-      let exported:Record<string,unknown>[]=[];
+      const exported:Record<string,unknown>[]=[];
       for(let start=0;;start+=1000){
         let request=supabase.from("clients").select(`name,document_number,phone,whatsapp,email,address,income,contact_source,assigned_agent,notes,consent_at,consent_method,created_at,${join}`).order("name",{ascending:true});
         if(q)request=request.or(["name","document_number","phone","email"].map(column=>`${column}.ilike.%${q}%`).join(","));

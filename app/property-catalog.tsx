@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { PublicPropertyCard } from "@/lib/public-listings";
 
@@ -65,9 +66,7 @@ function PropertyCard({ property }: { property: PublicPropertyCard }) {
     <article className="estate-card">
       <Link className="estate-card__visual" href={`/anuncio/${property.id}`} aria-label={`Ver ${property.title}`}>
         {cover ? (
-          // A URL assinada é criada no servidor depois que o anúncio passa pela view pública.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover.url} alt={cover.caption || property.title} loading="lazy" />
+          <Image src={cover.url} alt={cover.caption || property.title} width={960} height={640} />
         ) : (
           <span className="estate-card__placeholder" aria-hidden="true">
             <svg viewBox="0 0 48 48" fill="none"><path d="M7 21.5 24 8l17 13.5V41H7V21.5Z"/><path d="M18 41V27h12v14M14 21h.01M34 21h.01"/></svg>

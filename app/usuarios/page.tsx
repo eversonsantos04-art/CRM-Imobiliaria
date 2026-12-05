@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppHeader } from "@/components/app-header";
 import { createClient } from "@/lib/supabase/client";
 
-type Role = "admin" | "corretor";
+type Role = "admin" | "corretor" | "financeiro";
 type ProfileData = { id: string; full_name: string; role: Role; created_at: string; disabled_at: string|null };
 type UserRow = {
   id: string;
@@ -17,10 +17,31 @@ type UserRow = {
 const field = "mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm";
 const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString("pt-BR") : "Ainda não entrou";
 const isActive = (user: UserRow) => !user.profile?.disabled_at && (!user.bannedUntil || Date.parse(user.bannedUntil) <= Date.now());
-async function authorizationHeaders(){
-  const {data:{session},error}=await createClient().auth.getSession();
-  if(error||!session?.access_token)throw new Error("Sua sessão expirou. Entre novamente no CRM.");
-  return {Authorization:`Bearer ${session.access_token}`};
+async function accessToken(forceRefresh = false){
+  const auth=createClient().auth;
+  const {data:{session},error}=await auth.getSession();
+  if(error)throw new Error(`Não foi possível validar sua sessão: ${error.message}`);
+  const expiresSoon=!session?.expires_at||session.expires_at*1000<Date.now()+60_000;
+  if(forceRefresh||!session?.access_token||expiresSoon){
+    const {data,error:refreshError}=await auth.refreshSession(session??undefined);
+    if(refreshError||!data.session?.access_token)throw new Error("Sua sessão expirou. Entre novamente no CRM e abra Usuários outra vez.");
+    return data.session.access_token;
+  }
+  return session.access_token;
+}
+async function authenticatedFetch(url:string,init:RequestInit={}){
+  let token=await accessToken();
+  const makeRequest=(accessToken:string)=>{
+    const headers=new Headers(init.headers);
+    headers.set("Authorization",`Bearer ${accessToken}`);
+    return fetch(url,{...init,headers});
+  };
+  let response=await makeRequest(token);
+  if(response.status===401){
+    token=await accessToken(true);
+    response=await makeRequest(token);
+  }
+  return response;
 }
 async function readJsonResponse(response:Response){
   const text=await response.text();
@@ -50,7 +71,7 @@ export default function UsersPage() {
   const loadUsers = useCallback(async () => {
     setLoading(true);setError("");
     try {
-      const response = await fetch("/api/admin/users",{cache:"no-store",headers:await authorizationHeaders()});
+      const response = await authenticatedFetch("/api/admin/users",{cache:"no-store"});
       const result = await readJsonResponse(response);
       if(!response.ok)throw new Error(result.error||"Não foi possível carregar os usuários.");
       setUsers(result.users as UserRow[]);
@@ -61,16 +82,17 @@ export default function UsersPage() {
 
   useEffect(()=>{
     let active=true;
+    const loadTimer=window.setTimeout(()=>{void loadUsers();},0);
     async function checkCurrentUser(){
       const {data:{user}}=await createClient().auth.getUser();
       if(active&&user)setCurrentUserId(user.id);
     }
-    void checkCurrentUser();void loadUsers();
-    return()=>{active=false;};
+    void checkCurrentUser();
+    return()=>{active=false;window.clearTimeout(loadTimer);};
   },[loadUsers]);
 
   async function sendAction(body:Record<string,unknown>,method:"POST"|"PATCH"="PATCH"){
-    const response=await fetch("/api/admin/users",{method,headers:{"Content-Type":"application/json",...await authorizationHeaders()},body:JSON.stringify(body)});
+    const response=await authenticatedFetch("/api/admin/users",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const result=await readJsonResponse(response);
     if(!response.ok)throw new Error(result.error||"Não foi possível concluir a operação.");
     return result as {message?:string;warning?:string};
@@ -143,7 +165,7 @@ export default function UsersPage() {
       <label className="text-sm font-medium">E-mail<input required type="email" value={email} onChange={event=>setEmail(event.target.value)} className={field}/></label>
       <label className="text-sm font-medium">Senha inicial<input required minLength={8} autoComplete="new-password" type="password" value={password} onChange={event=>setPassword(event.target.value)} className={field}/></label>
       <label className="text-sm font-medium">Confirmar senha<input required minLength={8} autoComplete="new-password" type="password" value={passwordConfirm} onChange={event=>setPasswordConfirm(event.target.value)} className={field}/></label>
-      <label className="text-sm font-medium">Perfil<select value={role} onChange={event=>setRole(event.target.value as Role)} className={field}><option value="corretor">Corretor</option><option value="admin">Administrador</option></select></label>
+      <label className="text-sm font-medium">Perfil<select value={role} onChange={event=>setRole(event.target.value as Role)} className={field}><option value="corretor">Corretor</option><option value="financeiro">Financeiro</option><option value="admin">Administrador</option></select></label>
       <div className="sm:col-span-2"><button disabled={saving} className="rounded-xl bg-[var(--green)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{saving?"Salvando...":"Criar conta"}</button><p className="mt-2 text-xs text-[var(--muted)]">A conta fica confirmada no Supabase sem e-mail. Compartilhe a senha por um canal seguro. O admin poderá redefini-la nesta tela.</p></div>
     </form>
     {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -151,7 +173,7 @@ export default function UsersPage() {
     <section className="mt-6 rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-6"><div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Equipe</h2><button type="button" onClick={()=>void loadUsers()} className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium">Atualizar</button></div>
       {loading?<p role="status" className="py-8 text-center text-sm text-[var(--muted)]">Carregando usuários...</p>:users.length===0?<p className="py-8 text-center text-sm text-[var(--muted)]">Nenhum usuário encontrado.</p>:<div className="mt-4 space-y-3">{users.map(user=><article key={user.id} className="grid gap-3 rounded-xl border border-[var(--line)] p-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] sm:items-end">
         <div className="min-w-0"><label className="block text-xs font-medium">E-mail<input aria-label={`E-mail de ${user.email}`} type="email" value={user.email} onChange={event=>changeUser(user.id,{email:event.target.value})} className={field+" mt-1"}/></label><label className="mt-1 block text-xs font-medium">Nome<input aria-label={`Nome de ${user.email}`} value={user.profile?.full_name??""} onChange={event=>changeUser(user.id,{full_name:event.target.value})} className={field+" mt-1"}/></label><p className="mt-1 text-xs text-[var(--muted)]">Último acesso: {dateLabel(user.lastSignInAt)}</p></div>
-        <label className="text-xs font-medium">Perfil<select aria-label={`Perfil de ${user.email}`} value={user.profile?.role??"corretor"} onChange={event=>changeUser(user.id,{role:event.target.value as Role})} className={field+" mt-1"}><option value="corretor">Corretor</option><option value="admin">Administrador</option></select></label>
+        <label className="text-xs font-medium">Perfil<select aria-label={`Perfil de ${user.email}`} value={user.profile?.role??"corretor"} onChange={event=>changeUser(user.id,{role:event.target.value as Role})} className={field+" mt-1"}><option value="corretor">Corretor</option><option value="financeiro">Financeiro</option><option value="admin">Administrador</option></select></label>
         <p className={`text-xs font-semibold ${isActive(user)?"text-emerald-700":"text-red-700"}`}>{isActive(user)?"Ativo":"Desativado"} · cadastrado em {dateLabel(user.profile?.created_at??user.createdAt)}</p>
         <div className="flex flex-wrap gap-2 sm:justify-end"><button type="button" disabled={saving||!user.profile||user.id===currentUserId} onClick={()=>void saveUser(user)} className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-semibold disabled:opacity-50">Salvar</button><button type="button" disabled={saving||user.id===currentUserId} onClick={()=>void toggleAccess(user)} className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium disabled:opacity-50">{isActive(user)?"Desativar":"Restaurar"}</button><button type="button" disabled={saving||user.id===currentUserId} onClick={()=>{setPasswordTarget(user);setNewPassword("");setNewPasswordConfirm("");}} className="rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-medium disabled:opacity-50">Redefinir senha</button><button type="button" disabled={saving||user.id===currentUserId||replacements.length===0} onClick={()=>{setDeleteTarget(user);setReplacementId(replacements.find(item=>item.id===currentUserId)?.id??replacements[0]?.id??"");}} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 disabled:opacity-50">Excluir</button></div>
       </article>)}</div>}

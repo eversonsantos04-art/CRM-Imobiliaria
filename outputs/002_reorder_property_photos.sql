@@ -35,7 +35,7 @@ begin
   select count(distinct requested_id) into unique_requested
   from unnest(coalesce(p_photo_ids, '{}'::uuid[])) as requested(requested_id);
 
-  if requested_count > 8 or requested_count <> photo_count or requested_count <> unique_requested then
+  if requested_count > 10 or requested_count <> photo_count or requested_count <> unique_requested then
     raise exception 'Lista de fotos invalida';
   end if;
   if p_cover_id is not null and not (p_cover_id = any(coalesce(p_photo_ids, '{}'::uuid[]))) then

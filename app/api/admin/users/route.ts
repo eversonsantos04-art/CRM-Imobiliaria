@@ -28,8 +28,8 @@ async function getAdminSession(request:Request) {
 function validEmail(value: unknown): value is string {
   return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
-function validRole(value: unknown): value is "admin" | "corretor" {
-  return value === "admin" || value === "corretor";
+function validRole(value: unknown): value is "admin" | "corretor" | "financeiro" {
+  return value === "admin" || value === "corretor" || value === "financeiro";
 }
 function messageFrom(cause: unknown) {
   return cause instanceof Error ? cause.message : typeof cause === "object" && cause !== null && "message" in cause ? String(cause.message) : "Não foi possível concluir a operação.";
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     if (error) throw error;
     if (!data.user) throw new Error("O Supabase não retornou o usuário criado.");
     const userId = data.user.id;
-    const { error: profileError } = await session.supabase.from("profiles").update({ full_name: fullName, role }).eq("id", userId);
+    const { error: profileError } = await session.admin.from("profiles").update({ full_name: fullName, role }).eq("id", userId);
     if (profileError) {
       await session.admin.auth.admin.deleteUser(userId);
       throw new Error(`A conta não foi concluída porque o perfil não pôde ser salvo: ${profileError.message}`);
@@ -133,7 +133,7 @@ export async function PATCH(request: Request) {
       if (!oldEmail) throw new Error("Esta conta não possui um e-mail que possa ser editado.");
       const { error: authUpdateError } = await session.admin.auth.admin.updateUserById(id, { email, email_confirm: true, user_metadata: { ...oldUser.user.user_metadata, full_name: fullName } });
       if (authUpdateError) throw authUpdateError;
-      const { error: profileUpdateError } = await session.supabase.from("profiles").update({ full_name: fullName, role: body.role }).eq("id", id);
+      const { error: profileUpdateError } = await session.admin.from("profiles").update({ full_name: fullName, role: body.role }).eq("id", id);
       if (profileUpdateError) {
         await session.admin.auth.admin.updateUserById(id, { email: oldEmail, email_confirm: true, user_metadata: oldUser.user.user_metadata });
         throw profileUpdateError;
@@ -157,14 +157,14 @@ export async function PATCH(request: Request) {
         }
       }
       if(action === "deactivate"){
-        const {error:profileError}=await session.supabase.from("profiles").update({disabled_at:new Date().toISOString()}).eq("id",id);
+        const {error:profileError}=await session.admin.from("profiles").update({disabled_at:new Date().toISOString()}).eq("id",id);
         if(profileError)throw profileError;
         const {error:banError}=await session.admin.auth.admin.updateUserById(id,{ban_duration:"876000h"});
         if(banError)throw banError;
       }else{
         const {error:unbanError}=await session.admin.auth.admin.updateUserById(id,{ban_duration:"none"});
         if(unbanError)throw unbanError;
-        const {error:profileError}=await session.supabase.from("profiles").update({disabled_at:null}).eq("id",id);
+        const {error:profileError}=await session.admin.from("profiles").update({disabled_at:null}).eq("id",id);
         if(profileError)throw profileError;
       }
       const warning=await recordActionWarning(session.supabase,id,action === "deactivate" ? "account_deactivated" : "account_restored",{email:body.email??null});

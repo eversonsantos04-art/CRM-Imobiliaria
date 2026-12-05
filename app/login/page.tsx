@@ -7,7 +7,7 @@ function LoginForm() {
   const params = useSearchParams();
   const [email,setEmail] = useState(""); const [password,setPassword] = useState("");
   const [error,setError] = useState(params.get("error") === "link-invalido" ? "O link expirou ou não é válido." : "");
-  const [message,setMessage] = useState(params.get("message") ?? ""); const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState(params.get("expired") === "1" ? "Sua sessão expirou. Entre novamente para continuar de onde estava." : params.get("message") ?? ""); const [busy,setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     try {
@@ -25,8 +25,21 @@ function LoginForm() {
         setBusy(false);
         return;
       }
-      window.location.assign("/dashboard");
+      const returnTo = params.get("redirect");
+      let destination = "/dashboard";
+      if (returnTo) {
+        try {
+          const candidate = new URL(returnTo, window.location.origin);
+          if (candidate.origin === window.location.origin) destination = candidate.pathname + candidate.search + candidate.hash;
+        } catch { /* Usa o painel quando a URL de retorno não for válida. */ }
+      }
+      window.location.assign(destination);
     } catch (error) {
+      if (error instanceof TypeError && /failed to fetch|networkerror/i.test(error.message)) {
+        setError("Não foi possível conectar ao Supabase. Confira se a URL do projeto em .env.local é a URL atual do Supabase e se a internet está funcionando. Depois de corrigir, reinicie o servidor local.");
+        setBusy(false);
+        return;
+      }
       const detail = error instanceof Error ? ` ${error.message}` : "";
       setError(`Não foi possível concluir o login.${detail}`);
       setBusy(false);

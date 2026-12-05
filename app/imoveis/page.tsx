@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
@@ -41,6 +42,7 @@ function PropertiesContent() {
   const query: Query = Object.fromEntries(values.entries());
   const q = escapeSearch(first(query.q));
   const type = first(query.type), status = first(query.status), purpose = first(query.purpose);
+  const ownerDocument = first(query.documento_proprietario).replace(/\D/g, "").slice(0,14);
   const neighborhood = first(query.bairro).trim().slice(0,80);
   const rawBedrooms = first(query.quartos), rawMinimum = first(query.min), rawMaximum = first(query.max);
   const pageValue = Number(first(query.page));
@@ -63,6 +65,15 @@ function PropertiesContent() {
         let request = supabase.from("properties")
           .select("id,internal_code,title,property_type,purpose,status,neighborhood,city,sale_price,rent_price,bedrooms,built_area,created_by,created_at", { count:"exact" })
           .order("created_at", { ascending:false });
+        if (ownerDocument) {
+          const { data: owners, error: ownerError } = await supabase.from("clients")
+            .select("id").eq("document_number", ownerDocument).limit(1);
+          if (ownerError) throw ownerError;
+          const ownerIds = (owners ?? []).map(owner => owner.id);
+          request = ownerIds.length
+            ? request.in("owner_client_id", ownerIds)
+            : request.eq("owner_client_id", "00000000-0000-0000-0000-000000000000");
+        }
         if (q) request = request.or(["internal_code","title","neighborhood","city"].map(column => `${column}.ilike.%${q}%`).join(","));
         if (["casa","apartamento","terreno","comercial","rural"].includes(type)) request = request.eq("property_type",type);
         if (["disponivel","reservado","vendido","alugado","inativo"].includes(status)) request = request.eq("status",status);
@@ -101,7 +112,7 @@ function PropertiesContent() {
     }
     void load();
     return () => { active = false; };
-  }, [search, q, type, status, purpose, neighborhood, rawBedrooms, rawMinimum, rawMaximum, page, router]);
+  }, [search, q, type, status, purpose, neighborhood, ownerDocument, rawBedrooms, rawMinimum, rawMaximum, page, router]);
 
   function pageHref(next:number) {
     const nextParams = new URLSearchParams(search);
@@ -114,8 +125,11 @@ function PropertiesContent() {
     try {
       const supabase=createClient();
       const exported:Record<string,unknown>[]=[];
+      let ownerIds: string[] | null = null;
+      if(ownerDocument){const {data:owners,error:ownerError}=await supabase.from("clients").select("id").eq("document_number",ownerDocument).limit(1);if(ownerError)throw ownerError;ownerIds=(owners??[]).map(owner=>owner.id);}
       for(let start=0;;start+=1000){
         let request=supabase.from("properties").select("internal_code,title,property_type,purpose,status,postal_code,street,street_number,complement,neighborhood,city,state,sale_price,rent_price,condo_fee,property_tax,total_area,built_area,bedrooms,suites,bathrooms,parking_spaces,created_at").order("created_at",{ascending:false});
+        if(ownerIds)request=ownerIds.length?request.in("owner_client_id",ownerIds):request.eq("owner_client_id","00000000-0000-0000-0000-000000000000");
         if(q)request=request.or(["internal_code","title","neighborhood","city"].map(column=>`${column}.ilike.%${q}%`).join(","));
         if(["casa","apartamento","terreno","comercial","rural"].includes(type))request=request.eq("property_type",type);
         if(["disponivel","reservado","vendido","alugado","inativo"].includes(status))request=request.eq("status",status);
@@ -148,8 +162,12 @@ function PropertiesContent() {
     try{
       const supabase=createClient();
       const exported:Record<string,unknown>[]=[];
+      let ownerName = "";
+      let ownerIds: string[] | null = null;
+      if(ownerDocument){const {data:owners,error:ownerError}=await supabase.from("clients").select("id,name").eq("document_number",ownerDocument).limit(1);if(ownerError)throw ownerError;ownerIds=(owners??[]).map(owner=>owner.id);ownerName=owners?.[0]?.name??"";}
       for(let start=0;;start+=1000){
         let request=supabase.from("properties").select("internal_code,title,property_type,purpose,status,neighborhood,city,sale_price,rent_price,created_at").order("created_at",{ascending:false});
+        if(ownerIds)request=ownerIds.length?request.in("owner_client_id",ownerIds):request.eq("owner_client_id","00000000-0000-0000-0000-000000000000");
         if(q)request=request.or(["internal_code","title","neighborhood","city"].map(column=>`${column}.ilike.%${q}%`).join(","));
         if(["casa","apartamento","terreno","comercial","rural"].includes(type))request=request.eq("property_type",type);
         if(["disponivel","reservado","vendido","alugado","inativo"].includes(status))request=request.eq("status",status);
@@ -164,7 +182,7 @@ function PropertiesContent() {
       const rows=exported.map(item=>[
         String(item.internal_code??""),String(item.title??""),typeLabels[String(item.property_type)]??String(item.property_type??""),purposeLabels[String(item.purpose)]??String(item.purpose??""),statusLabels[String(item.status)]??String(item.status??""),[item.neighborhood,item.city].filter(Boolean).join(" · "),money(item.sale_price as number|null)??"",money(item.rent_price as number|null)??"",
       ]);
-      openPrintableReport("Relatório de imóveis",["Cód. imóvel","Título","Tipo","Finalidade","Status","Bairro e cidade","Valor de venda","Valor do aluguel"],rows,reportWindow);
+      openPrintableReport("Relatório de imóveis",["Cód. imóvel","Título","Tipo","Finalidade","Status","Bairro e cidade","Valor de venda","Valor do aluguel"],rows,reportWindow,ownerName?`Proprietário filtrado: ${ownerName}`:undefined);
     }catch(cause){reportWindow.close();const detail=cause instanceof Error?cause.message:typeof cause==="object"&&cause!==null&&"message" in cause?String(cause.message):"Não foi possível gerar o relatório de imóveis.";setExportError(detail);}
     finally{setPrinting(false);}
   }
@@ -175,6 +193,7 @@ function PropertiesContent() {
     {first(query.salvo)&&<p role="status" className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Imóvel salvo com sucesso.</p>}
     <form method="get" className="mt-6 grid gap-3 rounded-2xl border border-[var(--line)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium">Busca<input name="q" defaultValue={first(query.q)} placeholder="Código, título ou cidade" className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2.5 text-sm"/></label>
+      <label className="text-sm font-medium">CPF/CNPJ do proprietário<input name="documento_proprietario" inputMode="numeric" maxLength={18} defaultValue={ownerDocument} placeholder="Somente números" className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2.5 text-sm"/></label>
       <label className="text-sm font-medium">Tipo<select name="type" defaultValue={type} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm"><option value="">Todos</option>{Object.entries(typeLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
       <label className="text-sm font-medium">Status<select name="status" defaultValue={status} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm"><option value="">Todos</option>{Object.entries(statusLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
       <label className="text-sm font-medium">Finalidade<select name="purpose" defaultValue={purpose} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm"><option value="">Todas</option>{Object.entries(purposeLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
@@ -190,7 +209,7 @@ function PropertiesContent() {
       const editable=isAdmin||item.created_by===userId;
       const price=money(item.sale_price)??money(item.rent_price);
       return <article key={item.id} className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
-        {item.cover?<img src={item.cover} alt="" loading="lazy" className="h-48 w-full object-cover"/>:<div className="flex h-48 items-center justify-center bg-emerald-50 text-4xl text-emerald-800" aria-hidden="true">⌂</div>}
+        {item.cover?<Image src={item.cover} alt="" width={960} height={480} className="h-48 w-full object-cover"/>:<div className="flex h-48 items-center justify-center bg-emerald-50 text-4xl text-emerald-800" aria-hidden="true">⌂</div>}
         <div className="p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--green)]">{item.internal_code}</p><h2 className="mt-1 line-clamp-2 text-lg font-semibold">{item.title}</h2></div><span className="rounded-full bg-[var(--canvas)] px-2.5 py-1 text-xs">{statusLabels[item.status]}</span></div>
           <p className="mt-2 text-sm text-[var(--muted)]">{[typeLabels[item.property_type],purposeLabels[item.purpose],item.neighborhood,item.city].filter(Boolean).join(" · ")}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--muted)]">{item.bedrooms!=null&&<span>{item.bedrooms} quartos</span>}{item.built_area!=null&&<span>{item.built_area} m²</span>}</div>
           {price&&<p className="mt-4 text-lg font-semibold">{price}<span className="ml-1 text-xs font-normal text-[var(--muted)]">{item.purpose==="aluguel"?"/mês":item.purpose==="ambos"?"ou aluguel":""}</span></p>}

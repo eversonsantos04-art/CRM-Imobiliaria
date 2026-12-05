@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "cross-env NEXT_TEST_WASM_DIR=./node_modules/@next/swc-wasm-nodejs next dev --webpack",
-    "build": "next build",
+    "build": "cross-env NEXT_TEST_WASM_DIR=./node_modules/@next/swc-wasm-nodejs next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:finance": "node --test tests/finance-calculations.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

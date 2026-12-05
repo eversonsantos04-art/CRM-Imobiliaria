@@ -25,7 +25,7 @@
 .estate-container { width: min(1220px, calc(100% - 56px)); margin-inline: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
-.estate-header { position: relative; z-index: 2; background: #050606; border-bottom: 1px solid rgba(215,169,68,.26); }
+.estate-header { position: relative; z-index: 2; background: #17362f; border-bottom: 1px solid rgba(215,169,68,.26); }
 .estate-header__inner { height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .estate-brand { display: inline-flex; align-items: center; width: min(200px, 25vw); flex: 0 0 auto; }
 .estate-brand img { display: block; width: 100%; height: auto; object-fit: contain; }
@@ -270,7 +270,7 @@ html[data-estate-theme="dark"] .estate-site {
   color: var(--estate-ink);
   background: var(--estate-paper);
 }
-html[data-estate-theme="dark"] .estate-header { background: rgba(11,18,17,.97); border-color: #263731; }
+html[data-estate-theme="dark"] .estate-header { background: #060b0a; border-color: #263731; }
 html[data-estate-theme="dark"] .estate-nav { color: #c0cec6; }
 html[data-estate-theme="dark"] .estate-theme-toggle,
 html[data-estate-theme="dark"] .estate-header__action { border-color: #40564b; color: var(--estate-ink); }
@@ -366,7 +366,7 @@ html[data-estate-theme="logo"] .estate-site {
   color: var(--estate-ink);
   background: var(--estate-paper);
 }
-html[data-estate-theme="logo"] .estate-header { background: rgba(0,0,0,.96); border-color: #2b2b24; }
+html[data-estate-theme="logo"] .estate-header { background: #000; border-color: #2b2b24; }
 html[data-estate-theme="logo"] .estate-nav { color: #f9f8eb; }
 html[data-estate-theme="logo"] .estate-theme-toggle,
 html[data-estate-theme="logo"] .estate-header__action { border-color: #a9711e; color: #eabd60; }
@@ -730,3 +730,92 @@ html[data-estate-theme="dark"] .estate-clear-filters { color: #eabd60; }
   html[data-estate-theme="logo"] .estate-filters > label:not(.estate-search-field),
   html[data-estate-theme="dark"] .estate-filters > label:not(.estate-search-field) { border-top-color: #2d4138; }
 }
+
+/* Identidade do logo em fundo claro, com cabeçalho e rodapé combinando. */
+html[data-estate-theme="logo"] .estate-site {
+  --estate-ink: #18231f;
+  --estate-forest: #183c34;
+  --estate-leaf: #456c5d;
+  --estate-muted: #68756e;
+  --estate-gold: #a9711e;
+  --estate-gold-soft: #f4e7c6;
+  --estate-paper: #fff;
+  --estate-line: #e7e8e0;
+  --estate-white: #fbfaf6;
+  color: var(--estate-ink);
+  background: #fff;
+}
+html[data-estate-theme="logo"] .estate-header,
+html[data-estate-theme="logo"] .estate-footer { background: #000; }
+html[data-estate-theme="logo"] .estate-header { border-color: #2b2b24; }
+html[data-estate-theme="logo"] .estate-nav,
+html[data-estate-theme="logo"] .estate-footer { color: #f9f8eb; }
+html[data-estate-theme="logo"] .estate-hero,
+html[data-estate-theme="logo"] .estate-listings,
+html[data-estate-theme="logo"] .estate-about,
+html[data-estate-theme="logo"] .estate-services,
+html[data-estate-theme="logo"] .estate-simulator,
+html[data-estate-theme="logo"] .estate-testimonials,
+html[data-estate-theme="logo"] .estate-cta,
+html[data-estate-theme="logo"] .estate-contact,
+html[data-estate-theme="logo"] .estate-detail { background: #fff; color: #18231f; }
+html[data-estate-theme="logo"] .estate-eyebrow,
+html[data-estate-theme="logo"] .estate-hero h1 em,
+html[data-estate-theme="logo"] .estate-card__type { color: #a9711e; }
+html[data-estate-theme="logo"] .estate-hero__content > p,
+html[data-estate-theme="logo"] .estate-hero__note,
+html[data-estate-theme="logo"] .estate-scroll-cue,
+html[data-estate-theme="logo"] .estate-results-count,
+html[data-estate-theme="logo"] .estate-card__location,
+html[data-estate-theme="logo"] .estate-card__price-label,
+html[data-estate-theme="logo"] .estate-card__second-price,
+html[data-estate-theme="logo"] .estate-empty p,
+html[data-estate-theme="logo"] .estate-about__copy p,
+html[data-estate-theme="logo"] .estate-simulator__copy p,
+html[data-estate-theme="logo"] .estate-simulator__copy ul,
+html[data-estate-theme="logo"] .estate-contact p,
+html[data-estate-theme="logo"] .estate-testimonials p,
+html[data-estate-theme="logo"] .estate-detail__location,
+html[data-estate-theme="logo"] .estate-description p,
+html[data-estate-theme="logo"] .estate-contact-card p { color: #68756e !important; }
+html[data-estate-theme="logo"] .estate-filters,
+html[data-estate-theme="logo"] .estate-filters__advanced,
+html[data-estate-theme="logo"] .estate-empty,
+html[data-estate-theme="logo"] .estate-card,
+html[data-estate-theme="logo"] .estate-feature-grid > div,
+html[data-estate-theme="logo"] .estate-contact-card,
+html[data-estate-theme="logo"] .estate-service-card,
+html[data-estate-theme="logo"] .estate-simulator__card { border-color: #e7e8e0; background: #fbfaf6; color: #18231f; }
+html[data-estate-theme="logo"] .estate-filters > label:not(.estate-search-field),
+html[data-estate-theme="logo"] .estate-filters__advanced > label { border-color: #e7e8e0; }
+html[data-estate-theme="logo"] .estate-filters select,
+html[data-estate-theme="logo"] .estate-search-field input,
+html[data-estate-theme="logo"] .estate-filters__advanced input,
+html[data-estate-theme="logo"] .estate-filters__advanced select,
+html[data-estate-theme="logo"] .estate-simulator__card input,
+html[data-estate-theme="logo"] .estate-simulator__card select,
+html[data-estate-theme="logo"] .estate-simulator__result { border-color: #dfe4df; background-color: #fff; color: #18231f; }
+html[data-estate-theme="logo"] .estate-filters select option,
+html[data-estate-theme="logo"] .estate-filters__advanced select option { background: #fff; color: #18231f; }
+html[data-estate-theme="logo"] .estate-search-field input::placeholder,
+html[data-estate-theme="logo"] .estate-filters__advanced input::placeholder { color: #68756e; }
+html[data-estate-theme="logo"] .estate-search-field svg,
+html[data-estate-theme="logo"] .estate-card__location svg { stroke: #a9711e; }
+html[data-estate-theme="logo"] .estate-reset,
+html[data-estate-theme="logo"] .estate-service-card a,
+html[data-estate-theme="logo"] .estate-card__facts,
+html[data-estate-theme="logo"] .estate-breadcrumb,
+html[data-estate-theme="logo"] .estate-detail__code,
+html[data-estate-theme="logo"] .estate-detail__summary > div > span,
+html[data-estate-theme="logo"] .estate-feature-grid span { color: #68756e; }
+html[data-estate-theme="logo"] .estate-card__visual,
+html[data-estate-theme="logo"] .estate-gallery figure,
+html[data-estate-theme="logo"] .estate-card__placeholder,
+html[data-estate-theme="logo"] .estate-detail__no-photo { background: #f4e7c6; color: #18231f; }
+html[data-estate-theme="logo"] .estate-simulator__result strong { color: #a9711e; }
+html[data-estate-theme="logo"] .estate-testimonials { border-color: #e7e8e0; }
+html[data-estate-theme="logo"] .estate-detail__status { border-color: #a9711e; color: #7b4d10; }
+html[data-estate-theme="logo"] .estate-feature-grid,
+html[data-estate-theme="logo"] .estate-feature-grid > div { border-color: #e7e8e0; }
+html[data-estate-theme="logo"] .estate-contact-card { box-shadow: 0 12px 34px rgba(0,0,0,.08); }
+html[data-estate-theme="logo"] .estate-button--light { border-color: #a9711e; color: #7b4d10 !important; }

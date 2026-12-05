@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { ClientAddressFields } from "@/components/client-address-fields";
 import { FieldError, FormattedInput } from "@/components/form-inputs";
 import { createClient } from "@/lib/supabase/client";
-import { digitsOnly, normalizeBrazilianDocument, normalizeBrazilianPhone, parseBrazilianDecimal, validateBrazilianDocument, validateBrazilianPhone, type FormFieldErrors } from "@/lib/form-validation";
+import { digitsOnly, normalizeBrazilianDocument, normalizeBrazilianPhone, parseBrazilianDecimal, validateBrazilianDocument, validateBrazilianPhone, validateBrazilianPostalCode, type FormFieldErrors } from "@/lib/form-validation";
 
 type Agent = { id: string; full_name: string | null };
 type ClientData = {
   id: string; name: string; document_number: string | null; phone: string | null; whatsapp: string | null;
-  email: string | null; address: string | null; income: number | null; contact_source: string | null;
+  email: string | null; address: string | null; postal_code: string | null; income: number | null; contact_source: string | null;
   notes: string | null; consent_at: string | null; consent_method: string | null; assigned_agent: string;
   created_by: string;
 };
@@ -29,7 +30,6 @@ export default function EditClientPage() {
   const [interest, setInterest] = useState<InterestData | null>(null);
   const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [userId, setUserId] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,7 @@ export default function EditClientPage() {
           interestNeighborhoods = (data ?? []).map(item => item.neighborhood);
         }
         if (active) {
-          setUserId(user.id); setIsAdmin(admin); setCanEdit(editable);
+          setIsAdmin(admin); setCanEdit(editable);
           setClient(clientResult.data as ClientData);
           setClientRoles((rolesResult.data ?? []).map(item => item.role));
           setInterest(selectedInterest); setNeighborhoods(interestNeighborhoods); setAgents(agentResult.data ?? []);
@@ -96,6 +96,7 @@ export default function EditClientPage() {
     const originalDocument = normalizeBrazilianDocument(client.document_number ?? "");
     const phoneRaw = String(form.get("phone") ?? "").trim();
     const whatsappRaw = String(form.get("whatsapp") ?? "").trim();
+    const postalCodeRaw = String(form.get("postal_code") ?? "").trim();
     const phoneDigits = digitsOnly(phoneRaw);
     const whatsappDigits = digitsOnly(whatsappRaw);
     const minPriceText = String(form.get("interest_min_price") ?? "").trim();
@@ -110,6 +111,8 @@ export default function EditClientPage() {
     const hasInterest = Boolean(interestType || interestPurpose || minPriceText || maxPriceText || bedroomText || selectedNeighborhoods.length);
 
     const errors: FormFieldErrors = {};
+    const postalCodeError = validateBrazilianPostalCode(postalCodeRaw);
+    if (postalCodeError) errors.postal_code = postalCodeError;
     if (documentNumber !== originalDocument) {
       const documentError = validateBrazilianDocument(documentRaw);
       if (documentError) errors.document_number = documentError;
@@ -147,6 +150,7 @@ export default function EditClientPage() {
       whatsapp: whatsappDigits === digitsOnly(client.whatsapp ?? "") ? client.whatsapp : whatsappDigits ? normalizeBrazilianPhone(whatsappRaw) : null,
       email: String(form.get("email") ?? "").trim() || null,
       address: String(form.get("address") ?? "").trim() || null,
+      postal_code: digitsOnly(postalCodeRaw) || null,
       income, contact_source: String(form.get("contact_source") ?? "").trim() || null,
       notes: String(form.get("notes") ?? "").trim() || null,
       consent_at: consent ? client.consent_at ?? new Date().toISOString() : null,
@@ -202,7 +206,7 @@ export default function EditClientPage() {
       const { error: deleteInterestError } = await supabase.from("client_interests").delete().eq("id",interest.id);
       if (deleteInterestError) { setError(`Cliente e papéis foram salvos, mas o interesse não foi removido: ${deleteInterestError.message}`); setSaving(false); return; }
     }
-    window.location.assign("/clientes?atualizado=1");
+    router.push("/clientes?atualizado=1");
   }
 
   return <main className="min-h-screen"><AppHeader/><div className="mx-auto max-w-4xl px-5 py-7 sm:py-10">
@@ -218,7 +222,7 @@ export default function EditClientPage() {
           <label className={label}>WhatsApp<FormattedInput name="whatsapp" format="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={client.whatsapp} className={field} placeholder="(11) 99999-9999" aria-invalid={Boolean(fieldErrors.whatsapp)} aria-describedby={fieldErrors.whatsapp ? "whatsapp-error" : undefined}/><FieldError id="whatsapp-error" message={fieldErrors.whatsapp}/></label>
           <label className={label}>E-mail<input name="email" type="email" defaultValue={client.email??""} className={field}/></label>
           <label className={label}>Renda mensal<FormattedInput name="income" format="decimal" inputMode="decimal" defaultValue={client.income} className={field} placeholder="Ex.: 5.500,00" aria-invalid={Boolean(fieldErrors.income)} aria-describedby={fieldErrors.income ? "income-error" : undefined}/><FieldError id="income-error" message={fieldErrors.income}/></label>
-          <label className={label + " sm:col-span-2"}>Endereço<input name="address" defaultValue={client.address??""} className={field}/></label>
+          <ClientAddressFields initialPostalCode={client.postal_code} initialAddress={client.address} postalCodeError={fieldErrors.postal_code} />
           <label className={label}>Origem do contato<input name="contact_source" defaultValue={client.contact_source??""} className={field}/></label>
           {isAdmin&&<label className={label}>Corretor responsável<select name="assigned_agent" defaultValue={client.assigned_agent} className={field}>{agents.map(item=><option key={item.id} value={item.id}>{item.full_name||"Corretor"}</option>)}</select></label>}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { createClient } from "@/lib/supabase/client";
 import { downloadCsv } from "@/lib/csv";
@@ -101,6 +101,7 @@ function makePreview(lines:CsvLine[],kind:ImportKind):PreviewLine[]{
 }
 
 export default function ImportPage(){
+  const router = useRouter();
   const [loading,setLoading]=useState(true);
   const [admin,setAdmin]=useState(false);
   const [userId,setUserId]=useState("");
@@ -121,7 +122,7 @@ export default function ImportPage(){
         const supabase=createClient();
         const {data:{user},error:authError}=await supabase.auth.getUser();
         if(authError)throw authError;
-        if(!user){window.location.assign("/login");return;}
+        if(!user){router.replace("/login");return;}
         const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).single();
         if(profileError)throw profileError;
         if(profile.role!=="admin"){if(active)setLoading(false);return;}
@@ -131,7 +132,7 @@ export default function ImportPage(){
       }catch(cause){if(active){setError(cause instanceof Error?cause.message:"Não foi possível conferir o acesso.");setLoading(false);}}
     }
     void loadAccess();return()=>{active=false;};
-  },[]);
+  },[router]);
 
   const validCount=useMemo(()=>preview.filter(row=>row.errors.length===0).length,[preview]);
   const invalidCount=preview.length-validCount;

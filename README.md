@@ -4,6 +4,8 @@ Painel CRM em Next.js, TypeScript, Tailwind CSS e Supabase.
 
 Consulte a [documentação completa do projeto](docs/documentacao-do-projeto.md) para conhecer a arquitetura, as rotas, as permissões, o banco de dados e os procedimentos de desenvolvimento e publicação.
 
+Para as rotinas do dia a dia, consulte o [Manual de utilização do CRM](docs/manual-de-utilizacao-crm.md), com instruções para clientes, imóveis, vendas, aluguéis e fluxo de caixa.
+
 ## Configuração local
 
 1. Instale Node.js 20.9 ou superior.
@@ -40,6 +42,10 @@ Execute uma vez `outputs/006_admin_user_lifecycle.sql` no SQL Editor do Supabase
 Em **Usuários**, o admin pode criar conta diretamente com e-mail e senha inicial, editar nome, e-mail e perfil, desativar ou restaurar o acesso, redefinir senha e excluir. O fluxo não envia convites nem redefinições por e-mail. A senha inicial ou redefinida deve ser entregue ao usuário por um canal seguro. O sistema nunca mostra a senha depois que o formulário é enviado e nunca a grava na auditoria.
 
 Configure `SUPABASE_SERVICE_ROLE_KEY` no `.env.local` local e nas variáveis de ambiente da Vercel. Ela é usada somente nas rotas do servidor para administrar o Auth; nunca use um prefixo `NEXT_PUBLIC_` nessa variável nem a compartilhe. Reinicie o servidor local depois de alterar `.env.local`. A desativação também bloqueia as consultas do CRM no banco, mesmo para sessões que já estavam abertas. A própria conta admin não pode alterar sua senha ou excluir/desativar a si mesma pela tela; mantenha ao menos um admin ativo.
+
+## Módulo financeiro
+
+As fases de banco e interface para vendas, comissões, aluguéis, repasses, despesas e fluxo de caixa estão implementadas. As migrações `008` a `016` foram confirmadas como executadas no Supabase; a migração `016_broker_compatible_properties.sql` habilita as oportunidades de imóveis compatíveis na Visão Geral do corretor. Os relatórios para impressão/PDF e recibos não incluem o logo. O cadastro de clientes inclui consulta de CEP e a Agenda tem relatório com filtros e exportação. Os cálculos financeiros têm testes em `tests/finance-calculations.test.mjs`, executáveis por `npm run test:finance`. Consulte [outputs/README-financeiro.md](outputs/README-financeiro.md) para o modelo, as regras e os roteiros de validação por perfil.
 
 ## Fluxo de publicação
 

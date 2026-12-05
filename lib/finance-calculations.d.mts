@@ -1,0 +1,18 @@
+export type InstallmentScheduleItem = { amountCents: number; dueDate: string };
+export function parseMoneyToCents(value: unknown): number | null;
+export function centsToDecimal(cents: number): string;
+export function decimalToCents(value: string | number): number;
+export function addCents(totalCents: number, amountCents: number): number;
+export function sumMoneyCents(values: (string | number)[]): number;
+export function cashflowDateKey(entry: { status: string; dueDate: string; paidAt?: string | null }): string;
+export type CashflowSummary = { receivedCents: number; paidCents: number; receivableCents: number; payableCents: number; netCents: number };
+export function summarizeCashflowCents(entries: { direction: "entrada" | "saida"; status: string; amount: string | number; paidTotal?: string | number; dueDate: string; paidAt?: string | null }[], fromDate: string, toDate: string): CashflowSummary;
+export function escapeCsvField(value: unknown): string;
+export function splitAmountIntoCents(totalCents: number, count: number): number[];
+export function buildMonthlySchedule(totalCents: number, count: number, firstDueDate: string): InstallmentScheduleItem[];
+export function allocateCommissionCents(totalCommissionCents: number, basisAmountsCents: number[]): number[];
+export function calculateCommissionCents(baseCents: number, calculationType: "percentual" | "fixo", calculationValue: string | number): number;
+export function calculateLateCharges(principalCents: number, lateFeePercent: string | number, monthlyInterestPercent: string | number, daysLate: number): { lateFeeCents: number; interestCents: number };
+export function calculateOwnerRemittanceCents(grossCents: number, adminPercent: string | number, deductionsCents: number): { administrationFeeCents: number; netCents: number };
+export function calculateRentChargeCents(monthlyRentCents: number, annualPercent: string | number, elapsedYears: number, daysCharged: number, daysInMonth: number): { monthlyRentCents: number; amountCents: number };
+export function calculateRentRemittanceCents(principalCents: number, receivedTotalCents: number, adminPercent: string | number, deductionsCents: number): { administrationFeeCents: number; netCents: number };

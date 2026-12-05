@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { removePropertyDocument, removePropertyPhoto, reorderPropertyPhotos, saveProperty, setPropertyCover } from "@/lib/properties";
@@ -51,6 +53,7 @@ function photoFile(file: File): Promise<File> {
 export function PropertyForm({ property, photos: initialPhotos, documents: initialDocuments, agents, clients, userId, isAdmin }: {
   property?: PropertyFormProperty; photos: PropertyFormPhoto[]; documents: PropertyFormDocument[]; agents: Agent[]; clients: ClientOption[]; userId: string; isAdmin: boolean;
 }) {
+  const router = useRouter();
   const [photos, setPhotos] = useState(initialPhotos);
   const [documents, setDocuments] = useState(initialDocuments);
   const [busy, setBusy] = useState(false);
@@ -133,8 +136,8 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
     }
     const files = Array.from(fileInput.current?.files ?? []);
     const documentFiles = Array.from(documentInput.current?.files ?? []);
-    if (photos.length + files.length > 8) {
-      setError("Cada imóvel pode ter no máximo 8 fotos.");
+    if (photos.length + files.length > 10) {
+      setError("Cada imóvel pode ter no máximo 10 fotos.");
       setBusy(false);
       return;
     }
@@ -169,7 +172,7 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
         }
       }
       if (uploadFailed) {
-        window.location.assign(`/imoveis/${id}/editar?foto=erro`);
+        router.push(`/imoveis/${id}/editar?foto=erro`);
         return;
       }
     }
@@ -178,7 +181,7 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
       const supabase = createClient();
       for (const file of documentFiles) {
         if (file.size > 50 * 1024 * 1024) {
-          window.location.assign(`/imoveis/${id}/editar?documento=erro`);
+          router.push(`/imoveis/${id}/editar?documento=erro`);
           return;
         }
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "anexo";
@@ -187,7 +190,7 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
           contentType: file.type || "application/octet-stream", upsert: false,
         });
         if (uploadError) {
-          window.location.assign(`/imoveis/${id}/editar?documento=erro`);
+          router.push(`/imoveis/${id}/editar?documento=erro`);
           return;
         }
         const { error: rowError } = await supabase.from("property_documents").insert({
@@ -195,13 +198,13 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
         });
         if (rowError) {
           await supabase.storage.from("property-documents").remove([path]);
-          window.location.assign(`/imoveis/${id}/editar?documento=erro`);
+          router.push(`/imoveis/${id}/editar?documento=erro`);
           return;
         }
       }
     }
 
-    window.location.assign("/imoveis?salvo=1");
+    router.push("/imoveis?salvo=1");
   }
 
   async function deletePhoto(photo: PropertyFormPhoto) {
@@ -304,16 +307,16 @@ export function PropertyForm({ property, photos: initialPhotos, documents: initi
     </section>
 
     <section className="rounded-2xl border border-[var(--line)] bg-white p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">Fotos</h2><p className="mt-1 text-sm text-[var(--muted)]">{photos.length} de 8 fotos. A primeira enviada vira a capa.</p></div></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">Fotos</h2><p className="mt-1 text-sm text-[var(--muted)]">{photos.length} de 10 fotos. A primeira enviada vira a capa.</p></div></div>
       {photos.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{photos.map((photo,index)=><div key={photo.id} className="overflow-hidden rounded-xl border border-[var(--line)]">
-        {photo.url ? <img src={photo.url} alt="Foto do imóvel" loading="lazy" className="h-32 w-full object-cover" /> : <div className="h-32 bg-[var(--canvas)]" />}
+        {photo.url ? <Image src={photo.url} alt="Foto do imóvel" width={640} height={320} className="h-32 w-full object-cover" /> : <div className="h-32 bg-[var(--canvas)]" />}
         <div className="space-y-2 p-2"><p className="text-xs font-medium">{photo.is_cover?"Capa":`Foto ${index+1}`}</p>
         <div className="flex gap-1"><button type="button" disabled={busy||index===0} onClick={()=>void savePhotoOrder(photos.map((item,i)=>i===index?photos[index-1]:i===index-1?photos[index]:item))} className="rounded border px-2 py-1 text-xs disabled:opacity-40" aria-label="Mover foto para cima">↑</button>
         <button type="button" disabled={busy||index===photos.length-1} onClick={()=>void savePhotoOrder(photos.map((item,i)=>i===index?photos[index+1]:i===index+1?photos[index]:item))} className="rounded border px-2 py-1 text-xs disabled:opacity-40" aria-label="Mover foto para baixo">↓</button>
         <button type="button" disabled={busy||photo.is_cover} onClick={()=>void chooseCover(photo)} className="rounded border px-2 py-1 text-xs disabled:opacity-40">Definir capa</button>
         <button type="button" disabled={busy} onClick={()=>void deletePhoto(photo)} className="ml-auto rounded border px-2 py-1 text-xs text-red-700">Excluir</button></div></div>
       </div>)}</div>}
-      {photos.length < 8 && <label className={label + " mt-4"}>Adicionar fotos<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className={field + " file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2"} /><span className="mt-1 block text-xs text-[var(--muted)]">As imagens serão redimensionadas e comprimidas antes do envio.</span></label>}
+      {photos.length < 10 && <label className={label + " mt-4"}>Adicionar fotos<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className={field + " file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2"} /><span className="mt-1 block text-xs text-[var(--muted)]">As imagens serão redimensionadas e comprimidas antes do envio.</span></label>}
       {!editing && <p className="mt-3 text-xs text-[var(--muted)]">As fotos serão enviadas depois de salvar os dados do imóvel.</p>}
     </section>
 
