@@ -182,7 +182,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Link href="/clientes/novo" className="crm-primary-action">+ Cadastrar cliente</Link>
           <Link href="/imoveis/novo" className="crm-primary-action">+ Cadastrar imóvel</Link>
-          {(profile.role === "admin" || profile.role === "financeiro") && <Link href="/financeiro/fluxo-caixa" className="crm-secondary-action">Fluxo de Caixa</Link>}
+          {(profile.role === "admin" || profile.role === "financeiro") && <><Link href="/financeiro/fluxo-caixa" className="crm-secondary-action">Fluxo de Caixa</Link><Link href="/financeiro/alugueis" className="crm-secondary-action">Contratos</Link></>}
         </div>
       </div>
 

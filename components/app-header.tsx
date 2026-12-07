@@ -72,10 +72,17 @@ export function AppHeader() {
       <p className="crm-sidebar__section-label">Menu principal</p>
       <nav className="crm-sidebar__nav">
         {visibleItems.map((item) => {
-          const active = pathname === item.href || item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`);
-          return <Link key={item.href} href={item.href} className={`crm-sidebar__link${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
-            <NavIcon name={item.icon} /><span>{item.label}</span>
-          </Link>;
+          const contractsActive = pathname.startsWith("/financeiro/alugueis");
+          const active = pathname === item.href || item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`) && !(item.href === "/financeiro" && contractsActive);
+          const financeGroup = item.href === "/financeiro";
+          return <div key={item.href} className={financeGroup ? "crm-sidebar__nav-group" : undefined}>
+            <Link href={item.href} className={`crm-sidebar__link${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
+              <NavIcon name={item.icon} /><span>{item.label}</span>
+            </Link>
+            {financeGroup && <Link href="/financeiro/alugueis" className={`crm-sidebar__link crm-sidebar__sublink${contractsActive ? " is-active" : ""}`} aria-current={contractsActive ? "page" : undefined}>
+              <span>Contratos</span>
+            </Link>}
+          </div>;
         })}
       </nav>
       <div className="crm-sidebar__account">

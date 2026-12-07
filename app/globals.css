@@ -50,7 +50,12 @@ body:has(.crm-sidebar) .text-emerald-800 { color: #6d4d16; }
 .crm-sidebar__brand img { display: block; width: min(100%, 172px); height: auto; }
 .crm-sidebar__section-label { margin: 28px 13px 12px; color: #79786e; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .crm-sidebar__nav { display: grid; gap: 5px; }
+.crm-sidebar__nav-group { display: grid; gap: 2px; }
 .crm-sidebar__link { position: relative; display: flex; min-height: 44px; align-items: center; gap: 13px; padding: 0 13px; border: 1px solid transparent; border-radius: 9px; color: #f1eee5; font-size: 12px; font-weight: 550; transition: color .16s ease, background .16s ease, border-color .16s ease; }
+.crm-sidebar__sublink { display: none; min-height: 35px; padding-left: 45px; color: #aaa89e; font-size: 11px; }
+.crm-sidebar__nav-group:hover > .crm-sidebar__sublink,
+.crm-sidebar__nav-group:focus-within > .crm-sidebar__sublink,
+.crm-sidebar__nav-group > .crm-sidebar__sublink.is-active { display: flex; }
 .crm-sidebar__link svg { width: 19px; height: 19px; flex: 0 0 auto; color: #85847a; }
 .crm-sidebar__link:hover { background: #131413; color: #f4f1e8; }
 .crm-sidebar__link.is-active { border-color: #544321; background: #211b0e; color: #f1cb6d; font-weight: 700; }
@@ -109,7 +114,10 @@ body:has(.crm-sidebar) .max-w-6xl { max-width: min(1400px, calc(100% - 72px)); }
   .crm-sidebar__brand { width: 150px; min-height: 42px; padding: 0 4px 8px; border: 0; }
   .crm-sidebar__section-label { display: none; }
   .crm-sidebar__nav { display: flex; gap: 3px; overflow-x: auto; margin: 6px -13px 0; padding: 7px 12px 8px; border-top: 1px solid #22231f; scrollbar-width: thin; }
+  .crm-sidebar__nav > div { flex: 0 0 auto; }
+  .crm-sidebar__nav-group { display: flex; flex-direction: column; gap: 0; }
   .crm-sidebar__link { min-height: 37px; flex: 0 0 auto; gap: 7px; padding: 0 10px; font-size: 10px; }
+  .crm-sidebar__sublink { display: flex; min-height: 27px; padding-left: 33px; font-size: 9px; }
   .crm-sidebar__link svg { width: 16px; height: 16px; }
   .crm-sidebar__link.is-active::before { top: auto; right: 10px; bottom: -1px; left: 10px; width: auto; height: 2px; }
   .crm-sidebar__account { position: absolute; top: 9px; right: 13px; gap: 7px; margin: 0; padding: 3px; border: 0; background: transparent; }

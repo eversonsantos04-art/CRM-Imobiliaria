@@ -1,11 +1,11 @@
 # Módulo financeiro — Fases 1 a 4
 
-O módulo contém as telas de vendas e comissões, aluguéis e repasses, despesas, configurações e fluxo de caixa. As migrações 008–015 foram confirmadas como executadas no Supabase.
+O módulo contém as telas de vendas e comissões, aluguéis e repasses, despesas, configurações e fluxo de caixa. As migrações 008–017 foram confirmadas como executadas no Supabase; a 018 está preparada localmente e ainda precisa ser aplicada.
 
 ## Dependências e aplicação
 
 1. Confirme que o projeto Supabase já tem o esquema base (`001_initial_schema.sql`) e a migração de ciclo de vida de usuários (`006_admin_user_lifecycle.sql`), pois esta etapa usa a auditoria e a verificação de usuários ativos existentes. As demais migrações já aplicadas podem permanecer como estão.
-2. As migrações `008` a `015` já foram executadas no Supabase. Não as execute novamente. A `015_client_postal_code.sql` adiciona o CEP ao cadastro de clientes.
+2. As migrações `008` a `017` já foram executadas no Supabase. Não as execute novamente. A `018_finance_rental_retention_policy.sql` contém as regras novas de locação descritas ao final deste documento.
 3. A migração cria o papel `financeiro`, tabelas financeiras, regras RLS, auditoria por campo e o bucket privado `finance-files`.
 4. Em **Usuários**, o admin poderá criar ou alterar o perfil para **Financeiro**. O usuário deve sair e entrar novamente para receber as permissões atualizadas.
 
@@ -14,7 +14,7 @@ Não execute o arquivo `001_initial_schema.sql` em uma base que já contém o CR
 ## Modelo incluído
 
 - `finance_settings`: percentuais globais configuráveis; taxa de administração de aluguel começa em 10%, multa e juros começam em 0 até serem configurados.
-- `finance_commission_rules`: uma regra por corretor e tipo de negócio, com cálculo percentual ou fixo. Não há divisão de comissão entre corretores. Para locações, a regra definida é 5% sobre o aluguel mensal; cadastre-a para cada corretor que fará locações.
+- `finance_commission_rules`: comissão percentual ou fixa por corretor afiliado e tipo de negócio. A comissão de locação é opcional e informada manualmente; se não houver regra ativa, o corretor não recebe comissão pelo módulo financeiro.
 - `finance_sales` e `finance_sale_installments`: venda ligada a um imóvel, comprador e corretor; sinal e parcelas ligam-se a lançamentos de entrada.
 - `finance_leases`, `finance_rent_charges`, `finance_remittances` e `finance_remittance_deductions`: contrato, cobranças, cálculo do repasse e descontos detalhados.
 - `finance_entries` e `finance_payments`: agenda central prevista e pagamentos integrais realizados. Juros e multa ficam separados do principal.
@@ -85,11 +85,11 @@ Em um projeto Supabase de desenvolvimento, depois de aplicar `009_finance_sales.
 
 A migração `010_finance_rentals.sql` e a tela `/financeiro/alugueis` foram preparadas localmente. O usuário confirmou que a migração 010 está aprovada/aplicada. Ela depende de `008` e `009`. Nenhum registro financeiro de teste foi persistido na base de produção durante esta etapa.
 
-- O financeiro/admin cadastra um contrato ligado a imóvel, locatário, proprietário e corretor. A operação valida a regra de comissão de aluguel configurada para o corretor e altera o status do imóvel para alugado.
+- O financeiro/admin cadastra um contrato ligado a imóvel, locatário, proprietário e corretor e altera o status do imóvel para alugado. A comissão do corretor é opcional e só é criada quando existir uma regra manual ativa para aquele corretor afiliado.
 - A criação gera até 12 cobranças mensais. É possível gerar mais cobranças em blocos de 12; a baixa de um aluguel estende automaticamente o horizonte.
 - O primeiro período pode ser proporcional aos dias contratados. O vencimento respeita o dia escolhido, limitado ao último dia do mês.
 - O reajuste anual está implementado como percentual fixo informado no contrato. O nome do índice (por exemplo, IPCA) é apenas informativo nesta versão; não há consulta automática ao índice.
-- A comissão é única por contrato e fica vinculada ao primeiro recebimento integral. O padrão definido é 5% sobre o aluguel mensal (por exemplo, aluguel de R$ 2.500,00 gera comissão prevista de R$ 125,00); cadastre uma regra ativa para cada corretor em `/financeiro/configuracoes`. A regra também permite valor fixo ou base anual, se necessário.
+- Quando configurada manualmente, a comissão do corretor é única por contrato e fica vinculada ao primeiro recebimento integral. Não há percentual de comissão padrão para aluguel.
 - Após o recebimento do aluguel, o sistema gera repasse pendente com taxa de administração aplicada ao principal recebido, encargos de atraso incluídos no bruto do proprietário e descontos lançados pelo financeiro subtraídos. O repasse vence cinco dias após o recebimento por padrão, podendo ser agendado para outra data.
 - O financeiro/admin registra a baixa integral do repasse e anexa comprovante ao bucket privado. O corretor visualiza apenas os próprios contratos, cobranças e comissões.
 - Cancelamento de contrato só é permitido sem recebimentos. Um contrato com histórico financeiro deve ser encerrado, preservando os lançamentos já feitos.
@@ -98,10 +98,10 @@ A migração `010_finance_rentals.sql` e a tela `/financeiro/alugueis` foram pre
 
 Em um Supabase de desenvolvimento com `010_finance_rentals.sql` e `013_finance_rent_paid_total.sql` aplicadas:
 
-1. Em `/financeiro/configuracoes`, configure uma regra ativa de comissão de aluguel de 5% sobre o aluguel mensal para cada corretor de locação, além da taxa de administração padrão; confira que uma segunda regra ativa do mesmo tipo para o corretor é bloqueada e que uma regra existente pode ser editada. Confira também que um corretor não consegue cadastrar contrato. Sem uma regra ativa para o corretor selecionado, a criação do contrato é bloqueada pelo banco.
-2. Crie um contrato com período parcial e confira imóvel alugado, cobrança proporcional, vencimento e comissão prevista.
+1. Depois de aplicar a migração 018, confira os padrões gerais: 100% do primeiro aluguel e 10% nos seguintes. Selecione um corretor e registre uma exceção de retenção; confirme que isso não cria comissão.
+2. Crie um contrato com período parcial e confira imóvel alugado, cobrança proporcional, vencimento e as taxas gravadas no contrato. Sem comissão individual ativa, a criação deve funcionar e não gerar comissão.
 3. Gere outro bloco de 12 cobranças; execute novamente e confirme que não duplica períodos.
-4. Registre recebimento integral: confira comissão a pagar, repasse pendente e card de aluguéis recebidos. O total recebido deve incluir o principal mais multa e juros; o repasse aplica a taxa sobre o principal e subtrai descontos.
+4. Baixe o primeiro aluguel: confira que 100% fica no caixa da imobiliária e não há repasse de valor zero. Baixe o segundo: confira retenção padrão de 10%, repasse de 90% ao proprietário antes de descontos, e taxa sobre o principal mesmo se houver multa/juros. Se houver comissão manual, confira que ela é liberada após o primeiro recebimento integral.
 5. Adicione um desconto, agende o repasse, registre a baixa e anexe/abra um comprovante.
 6. Reabra o contrato e confira reajuste anual e fim do contrato; tente cancelar depois de recebimento e confirme que o banco bloqueia.
 7. Reverta recebimento e repasse em sequência, confirmando que o banco impede reverter o aluguel enquanto o repasse ou comissão estiverem pagos.
@@ -144,3 +144,11 @@ Depois de revisar e aplicar `011_finance_cashflow_expenses.sql` em um Supabase d
 8. Confirme no `audit_logs` que criação, alteração, baixa, cancelamento e pausa da recorrência registram usuário e valores alterados.
 
 Os testes locais de cálculos financeiros podem ser executados com `npm run test:finance`. A validação final de RLS e integração exige sessões separadas de admin, financeiro e corretores num Supabase de desenvolvimento.
+
+## Regra de retenção da imobiliária — migração 018
+
+A migração `018_finance_rental_retention_policy.sql` aplica os percentuais padrão de **100% do primeiro aluguel para a imobiliária** e **10% de administração nos meses seguintes**. O proprietário recebe o restante depois da taxa e dos descontos cadastrados. Cada contrato grava os percentuais usados na sua criação; os valores gerais novos valem para contratos futuros.
+
+Na tela **Financeiro → Configurações**, admin e financeiro podem ajustar os padrões e cadastrar exceções de retenção por corretor. Essas exceções ficam separadas da comissão. A comissão do corretor é cadastrada manualmente somente para corretores afiliados; locações sem essa regra não geram comissão. Contratos existentes preservam a taxa mensal que já tinham; os novos usam o padrão de 100% no primeiro aluguel e 10% nos seguintes.
+
+No primeiro recebimento, quando o valor líquido do proprietário é zero, o sistema não cria um repasse fictício de R$ 0. Nos meses seguintes, cria o repasse com o líquido calculado. A migração não acessa pagamentos nem recalcula repasses existentes.
