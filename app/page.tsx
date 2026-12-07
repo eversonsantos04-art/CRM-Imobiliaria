@@ -26,22 +26,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: ["/site/hero.jpg"] },
 };
 
-async function getPublicListingsWithinLimit() {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      getPublicListings(),
-      new Promise<Awaited<ReturnType<typeof getPublicListings>>>((resolve) => {
-        timeout = setTimeout(() => resolve({ properties: [], connected: false }), 2500);
-      }),
-    ]);
-  } finally {
-    if (timeout) clearTimeout(timeout);
-  }
-}
-
 async function LiveCatalog() {
-  const listings = await getPublicListingsWithinLimit();
+  const listings = await getPublicListings();
   const { properties, connected } = listings;
   return <PropertyCatalog properties={properties} connected={connected} />;
 }

@@ -70,7 +70,8 @@ const propertyCardFields =
 type PublicPropertyBase = Omit<PublicProperty, "photos">;
 
 const fetchWithTimeout: typeof fetch = (input, init) => {
-  const timeoutSignal = AbortSignal.timeout(2500);
+  // Public Supabase queries can take longer on a cold start or after the project wakes up.
+  const timeoutSignal = AbortSignal.timeout(10000);
   const signal = init?.signal
     ? AbortSignal.any([init.signal, timeoutSignal])
     : timeoutSignal;
